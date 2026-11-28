@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" role="img" aria-labelledby="flow-title flow-desc">
+  <title id="flow-title">VeriTally settlement flow</title>
+  <desc id="flow-desc">Flow from Check-Out through human approval, canonical act, local verification and Rust/Anchor settlement on Solana Devnet.</desc>
+  <defs>
+    <marker id="vt-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10Z" fill="#FFC400" />
+    </marker>
+    <linearGradient id="vt-flow-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#080B12" />
+      <stop offset="1" stop-color="#0D1420" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="620" fill="url(#vt-flow-bg)" />
+  <path d="M0 608H1200" stroke="#FFC400" stroke-width="3" />
+  <text x="40" y="52" fill="#FFC400" font-family="IBM Plex Mono, monospace" font-size="18" letter-spacing="4">VERITALLY · SETTLEMENT FLOW</text>
+  <text x="40" y="80" fill="#8B95A7" font-family="Inter, Arial, sans-serif" font-size="20">From evidence capture to a receipt both sides can verify</text>
+
+  <g font-family="Inter, Arial, sans-serif">
+    <!-- 01 -->
+    <g transform="translate(40 120)">
+      <rect width="250" height="120" rx="18" fill="#0D1420" stroke="#1456A0" stroke-width="2" />
+      <text x="18" y="34" fill="#FFC400" font-family="IBM Plex Mono, monospace" font-size="15">01 / CHECK-OUT</text>
+      <text x="18" y="68" fill="#FFFFFF" font-size="22" font-weight="600">5 guided views</text>
+      <text x="18" y="96" fill="#8B95A7" font-size="17">odometer + fuel</text>
+    </g>
+    <!-- 02 -->
+    <g transform="translate(330 120)">
+      <rect width="250" height="120" rx="18" fill="#0D1420" stroke="#1456A0" stroke-width="2" />
+      <text x="18" y="34" fill="#FFC400" font-family="IBM Plex Mono, monospace" font-size="15">02 / T0 BASELINE</text>
+      <text x="18" y="68" fill="#FFFFFF" font-size="22" font-weight="600">Canonical hash</text>
+      <text x="18" y="96" fill="#8B95A7" font-size="17">SHA-256 of pickup</text>
+    </g>
+    <!-- 03 -->
+    <g transform="translate(620 120)">
+      <rect width="250" height="120" rx="18" fill="#0D1420" stroke="#1456A0" stroke-width="2" />
+      <text x="18" y="34" fill="#FFC400" font-family="IBM Plex Mono, monospace" font-size="15">03 / CHECK-IN</text>
+      <text x="18" y="68" fill="#FFFFFF" font-size="22" font-weight="600">T1 evidence</text>
+      <text x="18" y="96" fill="#8B95A7" font-size="17">same views at return</text>
+    </g>
+    <!-- 04 -->
+    <g transform="translate(910 120)">
+      <rect width="250" height="120" rx="18" fill="#0D1420" stroke="#1456A0" stroke-width="2" />
+      <text x="18" y="34" fill="#FFC400" font-family="IBM Plex Mono, monospace" font-size="15">04 / AI PROPOSAL</text>
+      <text x="18" y="68" fill="#FFFFFF" font-size="22" font-weight="600">Findings</text>
+      <text x="18" y="96" fill="#8B95A7" font-size="17">mapped to tariff</text>
+    </g>
+
+    <!-- 05 -->
+    <g transform="translate(910 360)">
+      <rect width="250" height="120" rx="18" fill="#FFC400" stroke="#FFC400" stroke-width="2" />
+      <text x="18" y="34" fill="#080B12" font-family="IBM Plex Mono, monospace" font-size="15">05 / HUMAN</text>
+      <text x="18" y="68" fill="#080B12" font-size="22" font-weight="700">Approve / reject</text>
+      <text x="18" y="96" fill="#092B63" font-size="17">AI never charges alone</text>
+    </g>
+    <!-- 06 -->
+    <g transform="translate(620 360)">
+      <rect width="250" height="120" rx="18" fill="#FFC400" stroke="#FFC400" stroke-width="2" />
+      <text x="18" y="34" fill="#080B12" font-family="IBM Plex Mono, monospace" font-size="15">06 / CANONICAL ACT</text>
+      <text x="18" y="68" fill="#080B12" font-size="22" font-weight="700">Bundle + hash</text>
+      <text x="18" y="96" fill="#092B63" font-size="17">telemetry + findings</text>
+    </g>
+    <!-- 07 -->
+    <g transform="translate(330 360)">
+      <rect width="250" height="120" rx="18" fill="#1456A0" stroke="#FFC400" stroke-width="2" />
+      <text x="18" y="34" fill="#FFFFFF" font-family="IBM Plex Mono, monospace" font-size="15">07 / LOCAL VERIFY</text>
+      <text x="18" y="68" fill="#FFFFFF" font-size="22" font-weight="600">Recompute</text>
+      <text x="18" y="96" fill="#D9E6F5" font-size="17">bundle integrity</text>
+    </g>
+    <!-- 08 -->
+    <g transform="translate(40 360)">
+      <rect width="250" height="120" rx="18" fill="#111827" stroke="#8B95A7" stroke-width="2" stroke-dasharray="7 5" />
+      <text x="18" y="34" fill="#FFC400" font-family="IBM Plex Mono, monospace" font-size="15">08 / RUST + ANCHOR</text>
+      <text x="18" y="68" fill="#FFFFFF" font-size="22" font-weight="600">Solana Devnet</text>
+      <text x="18" y="96" fill="#8B95A7" font-size="17">escrow + gasless split</text>
+    </g>
+  </g>
+
+  <g stroke="#FFC400" stroke-width="3" fill="none" marker-end="url(#vt-arrow)">
+    <path d="M290 180H326" />
+    <path d="M580 180H616" />
+    <path d="M870 180H906" />
+    <path d="M1035 240V356" />
+    <path d="M910 420H876" />
+    <path d="M620 420H586" />
+    <path d="M330 420H296" />
+  </g>
+</svg>

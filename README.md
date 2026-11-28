@@ -7,6 +7,7 @@
 ![MVP shipped](https://img.shields.io/badge/MVP-SHIPPED-FFC400?style=for-the-badge&labelColor=080B12)
 ![Next.js 16](https://img.shields.io/badge/NEXT-16.4.6-1456A0?style=for-the-badge&labelColor=080B12)
 ![Rust + Anchor](https://img.shields.io/badge/RUST-ANCHOR-FFC400?style=for-the-badge&labelColor=080B12)
+![Dev3pack Solana track](https://img.shields.io/badge/DEV3PACK-SOLANA_TRACK-FFC400?style=for-the-badge&labelColor=080B12)
 ![Solana Devnet](https://img.shields.io/badge/SOLANA-DEVNET-1456A0?style=for-the-badge&labelColor=080B12)
 ![Demo mode](https://img.shields.io/badge/MODE-DEMO-8B95A7?style=for-the-badge&labelColor=080B12)
 
@@ -15,6 +16,24 @@
 **Verified vehicle handovers. Documented deposits. No arguments.**
 
 </div>
+
+---
+
+## 🏆 Hackathon fit — Dev3pack Global Hackathon
+
+Official tracks for the **27–29 Nov 2026** edition: **Best App Overall on Solana** (`$10,000+`), a dedicated **Solana track** (`$5,000` split across the top 3), **Local tracks** (`$500` in selected countries, including Argentina), and **Best Mobile App Built on Solana Mobile** (Seeker phones).
+
+Where VeriTally lands:
+
+| Track | Fit | Why |
+| --- | --- | --- |
+| **Solana track / Best App Overall on Solana** | **Primary** | Real on-chain value: a Rust/Anchor program for escrow, hash anchoring, gasless settlement and verifiable receipts — not just a "built on Solana" label. |
+| **Local track — Argentina** | **Secondary** | Built for fleets in **Jujuy / NOA**, with a Buenos Aires build station in the official list. |
+| **Web3 + AI** | **Adjacent** | Gemini-assisted inspection proposes findings against an agreed tariff; a human approves every charge. |
+
+Not a fit: **Solana Mobile** — this build has no mobile app.
+
+Sources: [official hackathon site](https://hack.dev3pack.xyz) · [Dev3pack track announcement](https://x.com/dev3pack/status/2122313795754496100)
 
 ---
 
@@ -47,26 +66,17 @@ We built VeriTally to turn the most disputed moment of a rental into a documente
 
 ## 🧭 The flow
 
-```mermaid
-flowchart LR
-    A[Check-Out<br/>5 views + odometer + fuel] --> B[Canonical T0 hash]
-    B --> C[Check-In<br/>T1 evidence]
-    C --> D[AI proposal<br/>+ agreed tariff]
-    D --> E[Human approval]
-    E --> F[Canonical act<br/>+ SHA-256]
-    F --> G[Local verification<br/>bundle integrity]
-    G -. next integration .-> H[Rust / Anchor on Devnet<br/>escrow + hash anchor<br/>+ gasless split]
+<img src="veritally-web/public/images/veritally-flow.svg" alt="VeriTally settlement flow" width="100%" />
 
-    classDef ink fill:#080B12,stroke:#1456A0,color:#FFFFFF,stroke-width:2px;
-    classDef gold fill:#FFC400,stroke:#FFC400,color:#080B12,stroke-width:2px;
-    classDef blue fill:#1456A0,stroke:#FFC400,color:#FFFFFF,stroke-width:2px;
-    classDef ghost fill:#111827,stroke:#8B95A7,color:#FFFFFF,stroke-dasharray:5 3;
+1. **Check-Out** → 5 views + odometer + fuel → canonical T0 hash.
+2. **Check-In** → the same views at return (T1).
+3. **AI proposal** → findings mapped to the agreed tariff.
+4. **Human approval** → approve or reject every finding.
+5. **Canonical act** → bundle + SHA-256.
+6. **Local verify** → recompute and compare the bundle hash.
+7. **Rust / Anchor on Devnet** → escrow, hash anchor, gasless split.
 
-    class A,B,C,D,E ink;
-    class F gold;
-    class G blue;
-    class H ghost;
-```
+The last node is dashed on purpose: the Core is demo-ready today, the on-chain program is the anchoring step.
 
 ---
 
@@ -220,7 +230,7 @@ Dark, technical and calm — an operations console, not a crypto toy.
     ├── server/               # local Core REST API
     │   ├── index.mjs
     │   └── data/             # generated during use, ignored by Git
-    ├── public/images/        # banner, VeriTally mark and product imagery
+    ├── public/images/        # banner, flow diagram, VeriTally mark and product imagery
     ├── .env.example
     └── package.json
 ```
