@@ -88,42 +88,53 @@ Once the Anchor adapter is configured, the intended Devnet flow is:
 
 ## 🛠️ Run it locally
 
-The app lives in [`veritally-web/`](veritally-web/). Two processes: the Next.js UI and the local Core REST API.
+The frontend lives in [`veritally-web/`](veritally-web/) and the Devnet Core API in [`veritally-core/server/`](veritally-core/server/). Run both processes to use the on-chain integration.
 
 ### Requirements
 
 - Node.js 20+
 - npm
+- A funded Solana Devnet fee-payer keypair (the backend sponsors transaction fees)
+- Optional: a Gemini API key for live multimodal inspection; otherwise the Core can use its deterministic fallback
 
 ### Setup
 
-```bash
-cd veritally-web
-npm ci
-copy .env.example .env.local   # Windows PowerShell
-# cp .env.example .env.local   # macOS / Linux
+From the repository root, copy the example environment files:
+
+```powershell
+Copy-Item veritally-core/.env.example veritally-core/.env
+Copy-Item veritally-web/.env.example veritally-web/.env.local
 ```
 
-The `.env.local` file is optional for the demo — the defaults work out of the box.
+Configure `SOLANA_RPC_URL` and `SOLANA_FEE_PAYER_PATH` in `veritally-core/.env`. The example keypair path is `../.keys/deployer.json`; put your local Devnet keypair there or set the path to its location. Set `GEMINI_API_KEY` if you want live Gemini inspection. Keep `.env`, `.env.local`, `.keys/` and all secret keypairs out of Git.
 
-### Terminal 1 — Core API on port 3001
+Install dependencies:
 
 ```bash
-npm run api
+cd veritally-core/server
+npm install
+
+cd ../../veritally-web
+npm ci
+```
+
+The frontend example points to `http://localhost:3001` via `NEXT_PUBLIC_VERITALLY_API_URL`.
+
+### Terminal 1 — Devnet Core API on port 3001
+
+```bash
+cd veritally-core/server
+npm run dev
 ```
 
 ### Terminal 2 — Frontend on port 3000
 
 ```bash
+cd veritally-web
 npm run dev
 ```
 
-Open **http://localhost:3000**. Keep both terminals running.
-
-```bash
-# Optional: point the frontend at a different Core
-NEXT_PUBLIC_VERITALLY_API_URL=http://localhost:3001
-```
+Open **http://localhost:3000** and keep both terminals running. For the Devnet end-to-end script, run `npm run e2e` from `veritally-core/server/` while the Core API is running. The legacy `npm run api` command in `veritally-web/` starts the local/demo adapter, not the Devnet Core.
 
 ---
 
