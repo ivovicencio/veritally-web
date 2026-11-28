@@ -7,7 +7,6 @@
 ![MVP shipped](https://img.shields.io/badge/MVP-SHIPPED-FFC400?style=for-the-badge&labelColor=080B12)
 ![Next.js 16](https://img.shields.io/badge/NEXT-16.4.6-1456A0?style=for-the-badge&labelColor=080B12)
 ![Rust + Anchor](https://img.shields.io/badge/RUST-ANCHOR-FFC400?style=for-the-badge&labelColor=080B12)
-![Dev3pack Solana track](https://img.shields.io/badge/DEV3PACK-SOLANA_TRACK-FFC400?style=for-the-badge&labelColor=080B12)
 ![Solana Devnet](https://img.shields.io/badge/SOLANA-DEVNET-1456A0?style=for-the-badge&labelColor=080B12)
 ![Demo mode](https://img.shields.io/badge/MODE-DEMO-8B95A7?style=for-the-badge&labelColor=080B12)
 
@@ -16,24 +15,6 @@
 **Verified vehicle handovers. Documented deposits. No arguments.**
 
 </div>
-
----
-
-## 🏆 Hackathon fit — Dev3pack Global Hackathon
-
-Official tracks for the **27–29 Nov 2026** edition: **Best App Overall on Solana** (`$10,000+`), a dedicated **Solana track** (`$5,000` split across the top 3), **Local tracks** (`$500` in selected countries, including Argentina), and **Best Mobile App Built on Solana Mobile** (Seeker phones).
-
-Where VeriTally lands:
-
-| Track | Fit | Why |
-| --- | --- | --- |
-| **Solana track / Best App Overall on Solana** | **Primary** | Real on-chain value: a Rust/Anchor program for escrow, hash anchoring, gasless settlement and verifiable receipts — not just a "built on Solana" label. |
-| **Local track — Argentina** | **Secondary** | Built for fleets in **Jujuy / NOA**, with a Buenos Aires build station in the official list. |
-| **Web3 + AI** | **Adjacent** | Gemini-assisted inspection proposes findings against an agreed tariff; a human approves every charge. |
-
-Not a fit: **Solana Mobile** — this build has no mobile app.
-
-Sources: [official hackathon site](https://hack.dev3pack.xyz) · [Dev3pack track announcement](https://x.com/dev3pack/status/2122313795754496100)
 
 ---
 
