@@ -6,6 +6,7 @@
 
 ![MVP shipped](https://img.shields.io/badge/MVP-SHIPPED-FFC400?style=for-the-badge&labelColor=080B12)
 ![Next.js 16](https://img.shields.io/badge/NEXT-16.4.6-1456A0?style=for-the-badge&labelColor=080B12)
+![Rust + Anchor](https://img.shields.io/badge/RUST-ANCHOR-FFC400?style=for-the-badge&labelColor=080B12)
 ![Solana Devnet](https://img.shields.io/badge/SOLANA-DEVNET-1456A0?style=for-the-badge&labelColor=080B12)
 ![Demo mode](https://img.shields.io/badge/MODE-DEMO-8B95A7?style=for-the-badge&labelColor=080B12)
 
@@ -54,7 +55,7 @@ flowchart LR
     D --> E[Human approval]
     E --> F[Canonical act<br/>+ SHA-256]
     F --> G[Local verification<br/>bundle integrity]
-    G -. next integration .-> H[Solana Devnet<br/>escrow + anchor<br/>+ gasless split]
+    G -. next integration .-> H[Rust / Anchor on Devnet<br/>escrow + hash anchor<br/>+ gasless split]
 
     classDef ink fill:#080B12,stroke:#1456A0,color:#FFFFFF,stroke-width:2px;
     classDef gold fill:#FFC400,stroke:#FFC400,color:#080B12,stroke-width:2px;
@@ -72,6 +73,8 @@ flowchart LR
 ## 🔵🟡 Where Solana enters
 
 This is the part that changes the economics. Solana is not a decorative badge here — it turns an internal record into a receipt both sides can trust.
+
+The on-chain side is a **Rust program built with Anchor**. It lives in the team's separate program repo, so it is not in this tree — this repository owns the UI, the Core and the integration points (`SOLANA_PROGRAM_ID`, `SOLANA_IDL_PATH`, fee payer).
 
 Once the Anchor adapter is configured, the intended Devnet flow is:
 
@@ -169,6 +172,17 @@ Product routes: `/`, `/fleet`, `/rentals`, `/checkout`, `/checkin`, `/inspection
 
 ---
 
+## 🧱 Stack at a glance
+
+| Layer | What runs it |
+| --- | --- |
+| **UI** | Next.js 16, React 19, TypeScript, Tailwind 4, shadcn-style primitives, Recharts, `lucide-react` |
+| **Core** | Node.js REST service, canonical SHA-256, JSON persistence, optional Gemini analysis with local mock fallback |
+| **On-chain** | **Rust + Anchor** on Solana Devnet — deposit escrow, hash anchor, gasless settlement (separate program repo) |
+| **Verification** | Canonical bundle hash in this repo; on-chain state check once the adapter is configured |
+
+---
+
 ## 🎨 Look & feel
 
 Dark, technical and calm — an operations console, not a crypto toy.
@@ -210,6 +224,8 @@ Dark, technical and calm — an operations console, not a crypto toy.
     ├── .env.example
     └── package.json
 ```
+
+> The **Rust/Anchor program is not in this tree** — it lives in the on-chain repo. This app consumes it through the `SOLANA_*` variables and the typed Core client.
 
 ---
 
