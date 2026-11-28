@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, Inter, Space_Grotesk } from "next/font/google";
 import { StartupDialog } from "@/components/shared/startup-dialog";
+import { LanguageProvider } from "@/lib/i18n";
 import "@/styles/globals.css";
 
 const display = Space_Grotesk({
@@ -23,21 +24,23 @@ const code = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "VeriTally — Inspección y liquidación verificada",
+  title: "VeriTally — Verified inspection and settlement",
   description:
-    "Plataforma de inspección vehicular asistida, evidencia verificable y liquidación en Solana Devnet.",
+    "Assisted vehicle inspection platform with verifiable evidence and settlement on Solana Devnet.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="es"
+      lang="en"
       data-scroll-behavior="smooth"
       className={`h-full antialiased ${display.variable} ${sans.variable} ${code.variable}`}
     >
       <body className="min-h-full flex flex-col">
-        {children}
-        <StartupDialog />
+        <LanguageProvider>
+          {children}
+          <StartupDialog />
+        </LanguageProvider>
       </body>
     </html>
   );

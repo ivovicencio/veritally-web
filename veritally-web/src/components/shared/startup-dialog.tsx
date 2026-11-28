@@ -2,13 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { useI18n } from "@/lib/i18n";
 
 const STARTUP_DURATION_MS = 1000;
 
 export function StartupDialog() {
   const [visible, setVisible] = useState(true);
+  const { t } = useI18n();
 
   useEffect(() => {
+    if (!visible) return;
+
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
@@ -18,7 +22,7 @@ export function StartupDialog() {
       window.clearTimeout(timeoutId);
       document.body.style.overflow = previousOverflow;
     };
-  }, []);
+  }, [visible]);
 
   if (!visible) return null;
 
@@ -28,7 +32,7 @@ export function StartupDialog() {
       role="dialog"
       aria-modal="true"
       aria-busy="true"
-      aria-label="Cargando VeriTally"
+      aria-label={t("Loading VeriTally", "Cargando VeriTally")}
     >
       <div className="startup-mark">
         <Image

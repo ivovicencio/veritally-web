@@ -1,3 +1,5 @@
+import { tr } from "@/lib/i18n";
+
 export const apiBaseUrl =
   process.env.NEXT_PUBLIC_VERITALLY_API_URL?.replace(/\/$/, "") ??
   "http://localhost:3001";
@@ -147,7 +149,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       cache: "no-store",
     });
   } catch {
-    throw new Error(`No se pudo conectar con VeriTally Core en ${apiBaseUrl}.`);
+    throw new Error(tr(`Could not reach VeriTally Core at ${apiBaseUrl}.`, `No se pudo conectar con VeriTally Core en ${apiBaseUrl}.`));
   }
 
   const contentType = response.headers.get("content-type") ?? "";

@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { navGroups, navigation, quickNav } from "@/components/layout/navigation";
+import { useI18n } from "@/lib/i18n";
 
 function isActive(pathname: string, href: string) {
   if (href === "/") return pathname === "/";
@@ -13,6 +14,7 @@ function isActive(pathname: string, href: string) {
 export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const navRef = useRef<HTMLElement>(null);
+  const { lang, t } = useI18n();
 
   useEffect(() => {
     const revealActiveLink = () => {
@@ -33,13 +35,13 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   }, [pathname]);
 
   return (
-    <nav ref={navRef} className="side-nav" aria-label="Navegación principal">
+    <nav ref={navRef} className="side-nav" aria-label={t("Main navigation", "Navegación principal")}>
       {navGroups.map((group) => (
-        <div className="nav-group" key={group}>
-          <p className="nav-group-title">{group}</p>
+        <div className="nav-group" key={group.id}>
+          <p className="nav-group-title">{group.label[lang]}</p>
           <ul>
             {navigation
-              .filter((item) => item.group === group)
+              .filter((item) => item.group === group.id)
               .map((item) => {
                 const Icon = item.icon;
                 const active = isActive(pathname, item.href);
@@ -52,7 +54,7 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                       onClick={onNavigate}
                     >
                       <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
-                      <span>{item.label}</span>
+                      <span>{item.label[lang]}</span>
                       {item.badge && <em className="mono">{item.badge}</em>}
                     </Link>
                   </li>
@@ -67,9 +69,10 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 
 export function BottomNav() {
   const pathname = usePathname();
+  const { lang, t } = useI18n();
 
   return (
-    <nav className="bottom-nav" aria-label="Navegación rápida">
+    <nav className="bottom-nav" aria-label={t("Quick navigation", "Navegación rápida")}>
       {quickNav.map((item) => {
         const Icon = item.icon;
         const active = isActive(pathname, item.href);
@@ -81,7 +84,7 @@ export function BottomNav() {
             aria-current={active ? "page" : undefined}
           >
             <Icon size={19} strokeWidth={1.8} aria-hidden="true" />
-            <span>{item.short}</span>
+            <span>{item.short[lang]}</span>
           </Link>
         );
       })}

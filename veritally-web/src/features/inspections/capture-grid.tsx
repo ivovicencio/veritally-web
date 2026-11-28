@@ -10,6 +10,7 @@ import {
   type CapturePhase,
 } from "@/features/inspections/inspection-store";
 import { fileToDataUrl } from "@/lib/image";
+import { useI18n } from "@/lib/i18n";
 
 type CaptureGridProps = {
   phase: CapturePhase;
@@ -17,6 +18,7 @@ type CaptureGridProps = {
 
 export function CaptureGrid({ phase }: CaptureGridProps) {
   const { [phase]: captures, setCapture, clearCapture } = useInspection();
+  const { lang, t } = useI18n();
   const [error, setError] = useState<string | null>(null);
   const done = captures.filter((capture) => capture.dataUrl).length;
 
@@ -29,7 +31,7 @@ export function CaptureGrid({ phase }: CaptureGridProps) {
       setError(null);
       setCapture(phase, key, await fileToDataUrl(file));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo guardar la captura");
+      setError(cause instanceof Error ? cause.message : t("Could not save the capture.", "No se pudo guardar la captura."));
     }
   }
 
@@ -37,7 +39,10 @@ export function CaptureGrid({ phase }: CaptureGridProps) {
     <div className="capture-section">
       <div className="capture-summary">
         <span>
-          {done} de {CAPTURE_KEYS.length} vistas registradas
+          {t(
+            `${done} of ${CAPTURE_KEYS.length} views recorded`,
+            `${done} de ${CAPTURE_KEYS.length} vistas registradas`,
+          )}
         </span>
         <span className="mono">{phase === "checkout" ? "T0" : "T1"}</span>
       </div>
@@ -53,6 +58,7 @@ export function CaptureGrid({ phase }: CaptureGridProps) {
           const capture = captures.find((item) => item.key === key);
           const recorded = Boolean(capture?.dataUrl);
           const Icon = key === "dashboard" ? Gauge : Camera;
+          const label = CAPTURE_LABELS[key][lang];
 
           return (
             <article className={recorded ? "capture-card recorded" : "capture-card"} key={key}>
@@ -61,8 +67,8 @@ export function CaptureGrid({ phase }: CaptureGridProps) {
                 role="img"
                 aria-label={
                   recorded
-                    ? `${CAPTURE_LABELS[key]} capturada`
-                    : `${CAPTURE_LABELS[key]} sin capturar`
+                    ? t(`${label} captured`, `${label} capturada`)
+                    : t(`${label} not captured`, `${label} sin capturar`)
                 }
                 style={
                   recorded && capture?.dataUrl
@@ -73,30 +79,33 @@ export function CaptureGrid({ phase }: CaptureGridProps) {
                 {!recorded && (
                   <span className="capture-icon">
                     <Icon size={20} strokeWidth={1.6} aria-hidden="true" />
-                    Sin captura
+                    {t("No capture", "Sin captura")}
                   </span>
                 )}
               </div>
               <div className="capture-body">
-                <strong>{CAPTURE_LABELS[key]}</strong>
+                <strong>{label}</strong>
                 <small>
                   {recorded && capture?.capturedAt
-                    ? new Date(capture.capturedAt).toLocaleTimeString("es-AR", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })
-                    : "Pendiente"}
+                    ? new Date(capture.capturedAt).toLocaleTimeString(
+                        lang === "es" ? "es-AR" : "en-US",
+                        {
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        },
+                      )
+                    : t("Pending", "Pendiente")}
                 </small>
                 <div className="capture-actions">
                   <label className="btn mini-button file-trigger">
                     <Upload size={12} aria-hidden="true" />
-                    Capturar
+                    {t("Capture", "Capturar")}
                     <input
                       type="file"
                       accept="image/*"
                       capture="environment"
                       onChange={(event) => handleFile(key, event)}
-                      aria-label={`Capturar ${CAPTURE_LABELS[key]}`}
+                      aria-label={t(`Capture ${label}`, `Capturar ${label}`)}
                     />
                   </label>
                   {recorded && (
@@ -106,10 +115,10 @@ export function CaptureGrid({ phase }: CaptureGridProps) {
                       onClick={() => clearCapture(phase, key)}
                     >
                       <RotateCcw size={11} aria-hidden="true" />
-                      Quitar
+                      {t("Remove", "Quitar")}
                     </button>
                   )}
-                  {recorded && <Check size={13} className="capture-ok" aria-label="Registrada" />}
+                  {recorded && <Check size={13} className="capture-ok" aria-label={t("Recorded", "Registrada")} />}
                 </div>
               </div>
             </article>

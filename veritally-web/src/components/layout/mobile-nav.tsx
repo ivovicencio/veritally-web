@@ -7,6 +7,7 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { StatusDot } from "@/components/shared/status-dot";
 import { SidebarNav } from "@/components/layout/nav-links";
+import { useI18n } from "@/lib/i18n";
 
 const DESKTOP_NAV_MIN_WIDTH = 1081;
 
@@ -15,6 +16,7 @@ export function MobileNav() {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const drawerRef = useRef<HTMLElement>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (!open) return;
@@ -71,7 +73,7 @@ export function MobileNav() {
         type="button"
         className="menu-button"
         onClick={() => setOpen(true)}
-        aria-label="Abrir menú"
+        aria-label={t("Open menu", "Abrir menú")}
         aria-controls="mobile-drawer"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -87,13 +89,13 @@ export function MobileNav() {
               type="button"
               className="drawer-scrim"
               onClick={() => setOpen(false)}
-              aria-label="Cerrar menú"
+              aria-label={t("Close menu", "Cerrar menú")}
             />
             <aside
               ref={drawerRef}
               id="mobile-drawer"
               className="mobile-drawer open"
-              aria-label="Navegación principal"
+              aria-label={t("Main navigation", "Navegación principal")}
               role="dialog"
               aria-modal="true"
             >
@@ -113,7 +115,7 @@ export function MobileNav() {
                   />
                   <span className="brand-copy">
                     <strong>VeriTally</strong>
-                    <small>Inspección OS</small>
+                    <small>{t("Inspection OS", "Inspección OS")}</small>
                   </span>
                 </Link>
                 <button
@@ -121,7 +123,7 @@ export function MobileNav() {
                   type="button"
                   className="icon-button"
                   onClick={() => setOpen(false)}
-                  aria-label="Cerrar menú"
+                  aria-label={t("Close menu", "Cerrar menú")}
                 >
                   <X size={18} aria-hidden="true" />
                 </button>

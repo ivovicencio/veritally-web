@@ -3,18 +3,20 @@
 import { useRef, useState } from "react";
 import { Mic, Square } from "lucide-react";
 import { useInspection } from "@/features/inspections/inspection-store";
+import { tr, useI18n } from "@/lib/i18n";
 
 function blobToDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error("No se pudo guardar el audio"));
+    reader.onerror = () => reject(new Error(tr("Could not save the audio.", "No se pudo guardar el audio.")));
     reader.readAsDataURL(blob);
   });
 }
 
 export function AudioObservation() {
   const { audioNote, setAudioNote } = useInspection();
+  const { t } = useI18n();
   const recorder = useRef<MediaRecorder | null>(null);
   const stream = useRef<MediaStream | null>(null);
   const [recording, setRecording] = useState(false);
@@ -23,7 +25,7 @@ export function AudioObservation() {
   async function start() {
     setError(null);
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError("Este navegador no permite grabar audio.");
+      setError(t("This browser does not allow audio recording.", "Este navegador no permite grabar audio."));
       return;
     }
 
@@ -44,7 +46,7 @@ export function AudioObservation() {
         try {
           setAudioNote(await blobToDataUrl(new Blob(chunks, { type: instance.mimeType })));
         } catch (cause) {
-          setError(cause instanceof Error ? cause.message : "No se pudo guardar el audio");
+          setError(cause instanceof Error ? cause.message : t("Could not save the audio.", "No se pudo guardar el audio."));
         }
       };
 
@@ -53,7 +55,7 @@ export function AudioObservation() {
       instance.start();
       setRecording(true);
     } catch {
-      setError("No se pudo acceder al micrófono. Revisá los permisos.");
+      setError(t("Could not access the microphone. Check permissions.", "No se pudo acceder al micrófono. Revisá los permisos."));
     }
   }
 
@@ -72,20 +74,20 @@ export function AudioObservation() {
           {recording ? (
             <>
               <Square size={14} aria-hidden="true" />
-              Detener
+              {t("Stop", "Detener")}
             </>
           ) : (
             <>
               <Mic size={14} aria-hidden="true" />
-              Grabar observación
+              {t("Record observation", "Grabar observación")}
             </>
           )}
         </button>
-        {recording && <span className="recorder-state mono">Grabando…</span>}
-        {audioNote && !recording && <span className="tag tag-success mono">Audio adjunto</span>}
+        {recording && <span className="recorder-state mono">{t("Recording…", "Grabando…")}</span>}
+        {audioNote && !recording && <span className="tag tag-success mono">{t("Audio attached", "Audio adjunto")}</span>}
       </div>
       {audioNote && !recording && (
-        <audio className="recorder-audio" controls src={audioNote} aria-label="Observación grabada" />
+        <audio className="recorder-audio" controls src={audioNote} aria-label={t("Recorded observation", "Observación grabada")} />
       )}
       {error && (
         <p className="form-error" role="alert">

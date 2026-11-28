@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
 
 type CopyButtonProps = {
   value: string;
@@ -12,6 +13,7 @@ type CopyButtonProps = {
 export function CopyButton({ value, label }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { t } = useI18n();
 
   useEffect(() => {
     return () => {
@@ -37,10 +39,10 @@ export function CopyButton({ value, label }: CopyButtonProps) {
       className={copied ? "copy-button copied" : "copy-button"}
       onClick={handleCopy}
       disabled={value === "—"}
-      aria-label={`Copiar ${label}`}
+      aria-label={t(`Copy ${label}`, `Copiar ${label}`)}
     >
       {copied ? <Check size={13} aria-hidden="true" /> : <Copy size={13} aria-hidden="true" />}
-      <span>{copied ? "Copiado" : "Copiar"}</span>
+      <span>{copied ? t("Copied", "Copiado") : t("Copy", "Copiar")}</span>
     </button>
   );
 }
