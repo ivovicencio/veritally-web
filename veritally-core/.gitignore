@@ -1,0 +1,11 @@
+node_modules/
+target/build/
+target/debug/
+target/release/
+target/sbf-solana-solana/
+.anchor/
+.keys/
+.env
+data/bundles/*.json
+!data/bundles/.gitkeep
+dist/

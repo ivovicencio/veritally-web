@@ -1,0 +1,439 @@
+{
+  "address": "9XHTA8o7YRSkDSJwyrLhm3uUDsT54ZRDAbj53hcpFsVL",
+  "metadata": {
+    "name": "veritally_escrow",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "VeriTally B2B Fleet & Machinery Rental Escrow Program"
+  },
+  "instructions": [
+    {
+      "name": "initialize_rental",
+      "docs": [
+        "Initializes a `RentalEscrow` PDA, records the deterministic Check-Out SHA-256 hash,",
+        "and transfers `deposit_lamports` from `renter` into the PDA.",
+        "`fee_payer` sponsors account rent & network fees (gasless UX for operators)."
+      ],
+      "discriminator": [
+        183,
+        110,
+        125,
+        143,
+        138,
+        91,
+        41,
+        190
+      ],
+      "accounts": [
+        {
+          "name": "rental_escrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  110,
+                  116,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "landlord"
+              },
+              {
+                "kind": "arg",
+                "path": "rental_id"
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_payer",
+          "docs": [
+            "Backend sponsor that pays PDA rent-exemption and transaction fees."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "authority"
+        },
+        {
+          "name": "landlord"
+        },
+        {
+          "name": "renter",
+          "docs": [
+            "Corporate renter depositing the security guarantee into the escrow PDA."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "rental_id",
+          "type": "string"
+        },
+        {
+          "name": "deposit_lamports",
+          "type": "u64"
+        },
+        {
+          "name": "checkout_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "settle_rental",
+      "docs": [
+        "Settles an active `RentalEscrow` PDA:",
+        "- Validates `status == Active` and `deduction_lamports <= deposit_lamports`",
+        "- Moves `deduction_lamports` to `landlord` and `refund_lamports` to `renter`",
+        "- Preserves the PDA's minimum rent-exempt lamports (funded by `fee_payer` at init)",
+        "instead of closing the account so `GET /api/rentals/:rentalId/verify` can audit",
+        "`checkin_hash`, `deduction_lamports`, and `status = Settled` permanently on-chain."
+      ],
+      "discriminator": [
+        149,
+        241,
+        238,
+        219,
+        68,
+        136,
+        110,
+        57
+      ],
+      "accounts": [
+        {
+          "name": "rental_escrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  114,
+                  101,
+                  110,
+                  116,
+                  97,
+                  108
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "landlord"
+              },
+              {
+                "kind": "account",
+                "path": "rental_escrow.rental_id",
+                "account": "RentalEscrow"
+              }
+            ]
+          }
+        },
+        {
+          "name": "fee_payer",
+          "docs": [
+            "Backend sponsor paying transaction fees (gasless UX)."
+          ],
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "authority",
+          "docs": [
+            "Operational signer approving rental settlement (can match `fee_payer` in MVP)."
+          ],
+          "signer": true,
+          "relations": [
+            "rental_escrow"
+          ]
+        },
+        {
+          "name": "landlord",
+          "writable": true,
+          "relations": [
+            "rental_escrow"
+          ]
+        },
+        {
+          "name": "renter",
+          "writable": true,
+          "relations": [
+            "rental_escrow"
+          ]
+        }
+      ],
+      "args": [
+        {
+          "name": "checkin_hash",
+          "type": {
+            "array": [
+              "u8",
+              32
+            ]
+          }
+        },
+        {
+          "name": "deduction_lamports",
+          "type": "u64"
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "RentalEscrow",
+      "discriminator": [
+        121,
+        23,
+        46,
+        127,
+        83,
+        252,
+        220,
+        251
+      ]
+    }
+  ],
+  "events": [
+    {
+      "name": "RentalInitialized",
+      "discriminator": [
+        96,
+        172,
+        158,
+        223,
+        53,
+        249,
+        72,
+        206
+      ]
+    },
+    {
+      "name": "RentalSettled",
+      "discriminator": [
+        170,
+        51,
+        180,
+        247,
+        186,
+        122,
+        168,
+        59
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "InvalidRentalId",
+      "msg": "rental_id must be 1 to 32 ASCII characters."
+    },
+    {
+      "code": 6001,
+      "name": "InvalidDepositAmount",
+      "msg": "deposit_lamports must be greater than zero."
+    },
+    {
+      "code": 6002,
+      "name": "RentalNotActive",
+      "msg": "Rental escrow is not active (already settled)."
+    },
+    {
+      "code": 6003,
+      "name": "DeductionExceedsDeposit",
+      "msg": "deduction_lamports cannot exceed deposit_lamports."
+    },
+    {
+      "code": 6004,
+      "name": "InsufficientEscrowBalance",
+      "msg": "Escrow PDA lacks sufficient lamports to preserve rent exemption."
+    },
+    {
+      "code": 6005,
+      "name": "MathOverflow",
+      "msg": "Arithmetic overflow or underflow."
+    }
+  ],
+  "types": [
+    {
+      "name": "RentalEscrow",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "landlord",
+            "type": "pubkey"
+          },
+          {
+            "name": "renter",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "rental_id",
+            "type": "string"
+          },
+          {
+            "name": "deposit_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "deduction_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "checkout_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "checkin_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "type": {
+              "defined": {
+                "name": "RentalStatus"
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "RentalInitialized",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "escrow",
+            "type": "pubkey"
+          },
+          {
+            "name": "landlord",
+            "type": "pubkey"
+          },
+          {
+            "name": "renter",
+            "type": "pubkey"
+          },
+          {
+            "name": "authority",
+            "type": "pubkey"
+          },
+          {
+            "name": "rental_id",
+            "type": "string"
+          },
+          {
+            "name": "deposit_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "checkout_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RentalSettled",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "escrow",
+            "type": "pubkey"
+          },
+          {
+            "name": "landlord",
+            "type": "pubkey"
+          },
+          {
+            "name": "renter",
+            "type": "pubkey"
+          },
+          {
+            "name": "rental_id",
+            "type": "string"
+          },
+          {
+            "name": "deduction_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "refund_lamports",
+            "type": "u64"
+          },
+          {
+            "name": "checkin_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "RentalStatus",
+      "repr": {
+        "kind": "rust"
+      },
+      "type": {
+        "kind": "enum",
+        "variants": [
+          {
+            "name": "Active"
+          },
+          {
+            "name": "Settled"
+          }
+        ]
+      }
+    }
+  ]
+}
