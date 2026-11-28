@@ -3,17 +3,18 @@
 import { RotateCcw, Settings2 } from "lucide-react";
 import { PageHeading } from "@/components/shared/page-heading";
 import { useInspection } from "@/features/inspections/inspection-store";
+import { apiBaseUrl } from "@/services/veritally-api";
 
 export function SettingsPanel() {
-  const { resetInspection } = useInspection();
+  const { resetInspection, health, healthError } = useInspection();
 
   return (
     <div className="page">
       <PageHeading
         index="11 / Configuración"
         title="Configuración de la sesión"
-        lede="Preferencias operativas de la demo. No hay credenciales ni conexiones reales configuradas."
-        note="Modo local"
+        lede="Estado del servicio y datos operativos guardados en este navegador."
+        note={health?.status ?? (healthError ? "Servicio sin conexión" : "Consultando servicio")}
       />
 
       <section className="panel panel-pad">
@@ -26,12 +27,16 @@ export function SettingsPanel() {
         </div>
         <div className="doc-grid">
           <div className="doc-value">
+            <span className="label">API Core</span>
+            <strong className="mono">{apiBaseUrl}</strong>
+          </div>
+          <div className="doc-value">
             <span className="label">Red</span>
-            <strong className="mono">Solana Devnet · demo</strong>
+            <strong className="mono">{health?.solana_rpc_url ?? "Sin conexión"}</strong>
           </div>
           <div className="doc-value">
             <span className="label">Persistencia</span>
-            <strong className="mono">sessionStorage</strong>
+            <strong className="mono">API Core + almacenamiento del navegador</strong>
           </div>
           <div className="doc-value">
             <span className="label">Tema</span>
@@ -42,21 +47,23 @@ export function SettingsPanel() {
             <strong>Respeta prefers-reduced-motion</strong>
           </div>
         </div>
+        {healthError && <p className="form-error" role="alert">{healthError}</p>}
+        {health && <div className="doc-grid"><div className="doc-value"><span className="label">Servicio</span><strong>{health.service} · {health.status}</strong></div><div className="doc-value"><span className="label">Program ID</span><strong className="mono">{health.program_id}</strong></div><div className="doc-value"><span className="label">Sponsor</span><strong className="mono">{health.fee_payer_pubkey}</strong></div><div className="doc-value"><span className="label">Saldo sponsor</span><strong className="mono">{health.fee_payer_balance_lamports} lamports</strong></div><div className="doc-value"><span className="label">Gemini</span><strong>{health.gemini_configured ? health.gemini_model ?? "Configurado" : "No configurado"}</strong></div></div>}
       </section>
 
       <section className="panel panel-pad">
         <div className="panel-head">
           <div>
             <p className="label">Sesión</p>
-            <h2 className="panel-title">Reiniciar demo</h2>
+            <h2 className="panel-title">Limpiar sesión local</h2>
           </div>
         </div>
         <p className="field-hint">
-          Borra capturas, notas, hashes y liquidación guardada en este navegador.
+          Limpia las capturas y notas de la sesión. Los alquileres confirmados en el backend se conservan.
         </p>
         <button type="button" className="btn" onClick={resetInspection}>
           <RotateCcw size={15} strokeWidth={1.8} aria-hidden="true" />
-          Restablecer datos de ejemplo
+          Limpiar sesión
         </button>
       </section>
     </div>

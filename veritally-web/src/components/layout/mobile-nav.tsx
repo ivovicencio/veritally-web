@@ -131,7 +131,7 @@ export function MobileNav() {
 
               <div className="drawer-foot">
                 <StatusDot tone="green" />
-                <span>Solana Devnet · demo</span>
+                <span>Solana Devnet</span>
               </div>
             </aside>
           </>,

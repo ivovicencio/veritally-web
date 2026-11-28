@@ -3,22 +3,24 @@
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { StatusDot } from "@/components/shared/status-dot";
-import { demoRentals, type RentalRow } from "@/features/dashboard/dashboard-data";
+import { useInspection } from "@/features/inspections/inspection-store";
+import { lamportsToSol } from "@/services/veritally-api";
 
-type Filter = "Todas" | RentalRow["state"];
-
-const filters: Filter[] = ["Todas", "Devolución", "En curso"];
+type Filter = "Todos" | "Activos" | "Liquidados";
+const filters: Filter[] = ["Todos", "Activos", "Liquidados"];
 
 export function RentalLedger() {
-  const [filter, setFilter] = useState<Filter>("Todas");
+  const [filter, setFilter] = useState<Filter>("Todos");
   const [query, setQuery] = useState("");
+  const { rentals, activeRentalId, setActiveRentalId } = useInspection();
 
   const normalizedQuery = query.trim().toLowerCase();
-  const rows = demoRentals.filter((rental) => {
-    const matchesFilter = filter === "Todas" || rental.state === filter;
+  const rows = rentals.filter((rental) => {
+    const settled = rental.status.toLowerCase() === "settled";
+    const matchesFilter = filter === "Todos" || (filter === "Liquidados" ? settled : !settled);
     const matchesQuery =
       normalizedQuery.length === 0 ||
-      [rental.vehicle, rental.plate, rental.driver, rental.id].some((value) =>
+      [rental.vehicle, rental.plate, rental.id].some((value) =>
         value.toLowerCase().includes(normalizedQuery),
       );
     return matchesFilter && matchesQuery;
@@ -58,40 +60,43 @@ export function RentalLedger() {
             <tr>
               <th scope="col">Alquiler</th>
               <th scope="col">Unidad</th>
-              <th scope="col">Conductor</th>
-              <th scope="col">Vencimiento</th>
+              <th scope="col">Creado</th>
+              <th scope="col">Dirección PDA</th>
               <th scope="col">Depósito</th>
               <th scope="col">Estado</th>
-              <th scope="col">Chain</th>
+              <th scope="col">Transacción</th>
             </tr>
           </thead>
           <tbody>
-            {rows.map((rental) => (
+            {rows.map((rental) => {
+              const settled = rental.status.toLowerCase() === "settled";
+              return (
               <tr key={rental.id}>
-                <td className="mono">{rental.id}</td>
+                <td><button type="button" className="mini-button mono" aria-pressed={activeRentalId === rental.id} onClick={() => setActiveRentalId(rental.id)}>{rental.id}</button></td>
                 <td>
                   <span className="ledger-vehicle">{rental.vehicle}</span>
                   <span className="ledger-code mono">{rental.plate}</span>
                 </td>
-                <td>{rental.driver}</td>
-                <td>{rental.due}</td>
-                <td className="mono">{rental.deposit} USDC</td>
+                <td>{new Date(rental.createdAt).toLocaleString("es-AR")}</td>
+                <td className="mono">{rental.pdaAddress ?? "—"}</td>
+                <td className="mono">{lamportsToSol(rental.depositLamports)} SOL</td>
                 <td>
-                  <span className={rental.tone === "warning" ? "row-state warning" : "row-state"}>
-                    <StatusDot tone={rental.tone} />
-                    {rental.state}
+                  <span className={settled ? "row-state" : "row-state warning"}>
+                    <StatusDot tone={settled ? "green" : "blue"} />
+                    {rental.status}
                   </span>
                 </td>
-                <td className="mono">{rental.chainStatus}</td>
+                <td className="mono">{rental.txSignature ?? "—"}</td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
 
       {rows.length === 0 && (
         <p className="ledger-empty" role="status">
-          No hay alquileres que coincidan con el filtro.
+          No hay alquileres guardados de llamadas confirmadas al backend que coincidan con el filtro.
         </p>
       )}
     </div>

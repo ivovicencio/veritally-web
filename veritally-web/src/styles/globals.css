@@ -2652,149 +2652,73 @@ button svg,
   font-size: 11px;
 }
 
-/* ---------- Startup dialog ---------- */
+/* ---------- Startup overlay ---------- */
 
-.startup-dialog {
-  width: min(460px, calc(100vw - 32px));
-  max-height: calc(100dvh - 32px);
-  margin: auto;
-  padding: 0;
-  overflow: auto;
-  border: 1px solid var(--line-strong);
-  border-radius: 20px;
-  background: linear-gradient(155deg, #121d2e, #0b111c 76%);
-  box-shadow: 0 28px 100px rgba(0, 0, 0, 0.55);
+.startup-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 45%, #0b1a30, var(--bg) 68%);
   color: var(--text);
+  animation: startup-veil-enter 0.24s ease both;
 }
 
-.startup-dialog[open] {
-  animation: startup-enter 0.24s ease both;
+.startup-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  isolation: isolate;
 }
 
-.startup-dialog::backdrop {
-  background: rgba(3, 7, 13, 0.78);
-  backdrop-filter: blur(9px);
-}
-
-.startup-dialog-content {
-  padding: clamp(24px, 6vw, 36px);
-}
-
-.startup-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding-bottom: 26px;
-  border-bottom: 1px solid var(--line);
+.startup-mark::before {
+  content: "";
+  position: absolute;
+  inset: -28px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 196, 0, 0.24), rgba(20, 86, 160, 0.2) 45%, transparent 72%);
+  animation: startup-pulse 1.1s ease-in-out infinite alternate;
 }
 
 .startup-logo {
-  width: 40px;
-  height: 40px;
-  flex: none;
+  width: clamp(56px, 14vw, 76px);
+  height: auto;
   object-fit: contain;
+  filter: drop-shadow(0 0 18px rgba(255, 196, 0, 0.24));
+  animation: startup-logo 1.1s ease-in-out infinite alternate;
 }
 
-.startup-brand > span:nth-child(2) {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.startup-brand strong {
-  font-family: var(--font-display);
-  font-size: 19px;
-  line-height: 1;
-}
-
-.startup-brand small,
-.startup-demo,
-.startup-overline,
-.startup-foot {
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.09em;
-}
-
-.startup-brand small,
-.startup-foot {
-  color: var(--muted-ink);
-}
-
-.startup-demo {
-  margin-left: auto;
-  padding: 7px 9px;
-  border: 1px solid rgba(255, 196, 0, 0.32);
-  border-radius: 7px;
-  color: var(--yellow);
-  white-space: nowrap;
-}
-
-.startup-overline {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 28px 0 12px;
-  color: #c1ccda;
-}
-
-.startup-dialog h2 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(25px, 6vw, 32px);
-  font-weight: 600;
-  line-height: 1.12;
-  letter-spacing: -0.035em;
-}
-
-.startup-dialog #startup-description {
-  margin: 12px 0 24px;
-  color: #aab6c6;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.startup-progress {
-  height: 5px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.1);
-}
-
-.startup-progress span {
-  display: block;
-  width: 36%;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, var(--blue), var(--yellow));
-  animation: startup-progress 0.9s ease-in-out infinite alternate;
-}
-
-.startup-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 18px;
-  font-size: 9px;
-}
-
-@keyframes startup-enter {
+@keyframes startup-veil-enter {
   from {
     opacity: 0;
-    transform: translateY(8px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
-@keyframes startup-progress {
+@keyframes startup-logo {
   from {
-    transform: translateX(-8%);
+    opacity: 0.88;
+    transform: scale(0.94);
   }
   to {
-    transform: translateX(180%);
+    opacity: 1;
+    transform: scale(1.04);
+  }
+}
+
+@keyframes startup-pulse {
+  from {
+    opacity: 0.55;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.12);
   }
 }
 
@@ -3237,11 +3161,6 @@ button svg,
   .page-footer {
     flex-direction: column;
     align-items: flex-start;
-  }
-
-  .startup-foot {
-    flex-direction: column;
-    gap: 7px;
   }
 }
 

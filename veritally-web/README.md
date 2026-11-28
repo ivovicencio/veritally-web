@@ -1,36 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# VeriTally Web — MVP
 
-## Getting Started
+Frontend Next.js + Core REST local para inspección vehicular, acta canónica y liquidación.
 
-First, run the development server:
+## Arranque en otra máquina
+
+```bash
+npm install
+copy .env.example .env.local   # PowerShell / Windows
+# cp .env.example .env.local   # macOS / Linux
+```
+
+Terminal 1 — Core (puerto 3001):
+
+```bash
+npm run api
+```
+
+Terminal 2 — Frontend (puerto 3000):
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abrir `http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Modo demo
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+El Core incluido funciona **sin secrets** y no escribe en Solana:
 
-## Learn More
+- Calcula hashes SHA-256 canónicos de Check-Out y acta.
+- Guarda los alquileres y bundles en `server/data/` (ignorado por Git).
+- Usa el analizador local si no hay `GEMINI_API_KEY`; podés forzar escenario con `mock_scenario: "clean" | "damaged"` en `/inspect`.
+- Devuelve `tx_signature`, `explorer_url` y `pda_address` en `null`. La UI **no muestra links a Explorer** mientras no haya transacción real.
+- La verificación valida la integridad del bundle canónico, no un estado on-chain.
 
-To learn more about Next.js, take a look at the following resources:
+Para pasar a transacciones reales hace falta configurar el adaptador Anchor del programa y las variables `SOLANA_*`. Hasta entonces la UI muestra `MODO DEMO · SIN ON-CHAIN`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Endpoints del Core
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Método | Ruta |
+| --- | --- |
+| `GET` | `/api/health` |
+| `POST` | `/api/rentals/checkout` |
+| `POST` | `/api/rentals/:rentalId/inspect` |
+| `POST` | `/api/rentals/:rentalId/settle` |
+| `GET` | `/api/rentals/:rentalId/verify` |
+| `GET` | `/api/rentals/:rentalId/bundle` |
 
-## Deploy on Vercel
+El contrato completo está en `C:\Users\hp\Downloads\endpoints.txt` (fuente externa, no incluida en el repo).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Verificación antes de subir
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint
+npx tsc --noEmit
+npm run build
+```
+
+Rutas del frontend: `/`, `/fleet`, `/rentals`, `/checkout`, `/checkin`, `/inspections`, `/acts`, `/settlements`, `/blockchain`, `/reports`, `/settings`.

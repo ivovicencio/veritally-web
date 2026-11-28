@@ -7,7 +7,7 @@ import { useInspection } from "@/features/inspections/inspection-store";
 
 export function OperationState() {
   const { checkout, baselineHash } = useInspection();
-  const captured = checkout.filter((capture) => capture.dataUrl).length;
+  const captured = baselineHash ? 5 : checkout.filter((capture) => capture.dataUrl).length;
 
   return (
     <div className="state-panel panel">
@@ -20,7 +20,7 @@ export function OperationState() {
         <i style={{ width: `${(captured / 5) * 100}%` }} />
       </div>
       <p className="state-line">
-        <span>Hash local</span>
+        <span>Hash del backend</span>
         <CopyButton value={baselineHash ?? "—"} label="hash de línea base" />
       </p>
       <p className="hash-line mono">

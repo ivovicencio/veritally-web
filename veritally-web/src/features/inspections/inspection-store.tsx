@@ -1,49 +1,21 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
-import {
-  demoFinding,
-  demoRental,
-  demoTelemetry,
-  demoVehicle,
-  type InspectionFinding,
-} from "@/features/dashboard/dashboard-data";
-import { canonicalJson, sha256Hex } from "@/lib/hash";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { veritallyApi, type ApiHealth, type CheckoutRequest, type CheckoutResponse, type DamageFinding, type InspectResponse, type SettleResponse, type VerifyResponse } from "@/services/veritally-api";
 
 export const CAPTURE_KEYS = ["front", "left", "right", "rear", "dashboard"] as const;
 export type CaptureKey = (typeof CAPTURE_KEYS)[number];
 export type CapturePhase = "checkout" | "checkin";
+export const CAPTURE_LABELS: Record<CaptureKey, string> = { front: "Frente", left: "Lateral izquierdo", right: "Lateral derecho", rear: "Trasera", dashboard: "Tablero / horómetro" };
 
-export const CAPTURE_LABELS: Record<CaptureKey, string> = {
-  front: "Frente",
-  left: "Lateral izquierdo",
-  right: "Lateral derecho",
-  rear: "Trasera",
-  dashboard: "Tablero / horómetro",
-};
-
-export type CaptureRecord = {
-  key: CaptureKey;
-  dataUrl: string | null;
-  capturedAt: string | null;
-};
-
-export type Telemetry = {
-  odometerStart: number;
-  fuelStartPct: number;
-  odometerEnd: number;
-  fuelEndPct: number;
-  confidence: number;
-};
+export type CaptureRecord = { key: CaptureKey; dataUrl: string | null; capturedAt: string | null };
+export type Telemetry = { odometerStart: number | null; fuelStartPct: number | null; odometerEnd: number | null; fuelEndPct: number | null; confidence: number | null };
+export type InspectionFinding = DamageFinding & { id: string; zoneLabel: string; typeLabel: string; state: "propuesto" | "aprobado" | "rechazado" };
+export type RentalRecord = { id: string; vehicle: string; plate: string; landlordPubkey: string; depositLamports: number; tariff: CheckoutRequest["tariff"]; status: string; checkoutHash: string; explorerUrl: string | null; pdaAddress: string | null; txSignature: string | null; createdAt: string; checkoutResponse?: CheckoutResponse; inspection?: InspectResponse; settlement?: SettleResponse; verification?: VerifyResponse };
 
 export type InspectionState = {
+  rentals: RentalRecord[];
+  activeRentalId: string | null;
   checkout: CaptureRecord[];
   checkin: CaptureRecord[];
   telemetry: Telemetry;
@@ -52,98 +24,51 @@ export type InspectionState = {
   findings: InspectionFinding[];
   baselineHash: string | null;
   actHash: string | null;
+  draftId: string | null;
   analysisDone: boolean;
   ocrDone: boolean;
   settlementConfirmed: boolean;
+  health: ApiHealth | null;
+  healthError: string | null;
 };
 
 type InspectionContextValue = InspectionState & {
+  activeRental: RentalRecord | null;
+  setActiveRentalId: (id: string) => void;
   setCapture: (phase: CapturePhase, key: CaptureKey, dataUrl: string) => void;
   clearCapture: (phase: CapturePhase, key: CaptureKey) => void;
-  setTelemetry: (field: keyof Telemetry, value: number) => void;
+  setTelemetry: (field: keyof Telemetry, value: number | null) => void;
   setNote: (value: string) => void;
   setAudioNote: (value: string | null) => void;
   setFindingState: (id: string, state: InspectionFinding["state"]) => void;
-  setAnalysisDone: (value: boolean) => void;
-  setOcrDone: (value: boolean) => void;
-  finalizeCheckout: () => Promise<string>;
-  finalizeAct: () => Promise<string>;
-  confirmSettlement: () => void;
+  createCheckout: (body: CheckoutRequest) => Promise<CheckoutResponse>;
+  analyzeCheckin: () => Promise<InspectResponse>;
+  settleRental: () => Promise<SettleResponse>;
+  verifyRental: (rentalId?: string) => Promise<VerifyResponse>;
+  getBundle: (rentalId?: string) => Promise<Record<string, unknown>>;
   resetInspection: () => void;
 };
 
-const STORAGE_KEY = "veritally-mvp-inspection";
-
-function emptyCaptures(): CaptureRecord[] {
-  return CAPTURE_KEYS.map((key) => ({ key, dataUrl: null, capturedAt: null }));
-}
-
+const STORAGE_KEY = "veritally-mvp-inspection-v2";
+const RENTALS_KEY = "veritally-rentals-v1";
+function emptyCaptures(): CaptureRecord[] { return CAPTURE_KEYS.map((key) => ({ key, dataUrl: null, capturedAt: null })); }
 const initialState: InspectionState = {
-  checkout: emptyCaptures(),
-  checkin: emptyCaptures(),
-  telemetry: {
-    odometerStart: demoTelemetry.odometerStart,
-    fuelStartPct: demoTelemetry.fuelStartPct,
-    odometerEnd: demoTelemetry.odometerEnd,
-    fuelEndPct: demoTelemetry.fuelEndPct,
-    confidence: demoTelemetry.confidence,
-  },
-  note: "",
-  audioNote: null,
-  findings: [{ ...demoFinding }],
-  baselineHash: null,
-  actHash: null,
-  analysisDone: false,
-  ocrDone: false,
-  settlementConfirmed: false,
+  rentals: [], activeRentalId: null, checkout: emptyCaptures(), checkin: emptyCaptures(),
+  telemetry: { odometerStart: null, fuelStartPct: null, odometerEnd: null, fuelEndPct: null, confidence: null },
+  note: "", audioNote: null, findings: [], baselineHash: null, actHash: null, draftId: null,
+  analysisDone: false, ocrDone: false, settlementConfirmed: false, health: null, healthError: null,
 };
 
-/** Estructura canónica del acta. Se comparte entre el generador y la vista. */
-export function buildActPayload(state: InspectionState) {
-  const approved = state.findings.filter((finding) => finding.state === "aprobado");
-  const retained = approved.reduce((total, finding) => total + finding.amount, 0);
-
-  return {
-    rental_id: demoRental.id,
-    vehicle: {
-      id: demoVehicle.id,
-      plate: demoVehicle.plate,
-      model: demoVehicle.model,
-    },
-    timestamps: {
-      check_out: demoRental.checkOut,
-      check_in: demoRental.checkIn,
-    },
-    telemetry_ocr: {
-      odometer_start: state.telemetry.odometerStart,
-      odometer_end: state.telemetry.odometerEnd,
-      fuel_start_pct: state.telemetry.fuelStartPct,
-      fuel_end_pct: state.telemetry.fuelEndPct,
-    },
-    ai_inspection: {
-      status: approved.length > 0 ? "DAMAGES_DETECTED" : "NO_DAMAGES",
-      confidence: state.telemetry.confidence,
-      findings: approved.map((finding) => ({
-        zone: finding.zone,
-        type: finding.type,
-        description: finding.description,
-        tariff_code: finding.tariffCode,
-        estimated_cost_usdc: finding.amount,
-      })),
-      observation: state.note.trim() || null,
-      audio_observation: state.audioNote ? "incluida" : null,
-    },
-    financial_settlement: {
-      initial_deposit_usdc: demoRental.deposit,
-      retained_usdc: retained,
-      refunded_usdc: demoRental.deposit - retained,
-    },
-    evidence: {
-      checkout_views: state.checkout.map((capture) => capture.key),
-      checkin_views: state.checkin.map((capture) => capture.key),
-    },
-    baseline_hash: state.baselineHash,
-  };
+function toFinding(damage: DamageFinding, index: number): InspectionFinding {
+  return { ...damage, id: `${damage.matched_tariff_code ?? "damage"}-${index}`, zoneLabel: damage.zone, typeLabel: damage.damage_type, state: "propuesto" };
+}
+function audioPayload(dataUrl: string | null) {
+  if (!dataUrl) return undefined;
+  const comma = dataUrl.indexOf(",");
+  const header = comma >= 0 ? dataUrl.slice(0, comma) : "";
+  const data = comma >= 0 ? dataUrl.slice(comma + 1) : dataUrl;
+  const mime = header.match(/^data:([^;]+)/)?.[1];
+  return { data, ...(mime ? { mime_type: mime } : {}) };
 }
 
 const InspectionContext = createContext<InspectionContextValue | null>(null);
@@ -155,124 +80,81 @@ export function InspectionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const stored = sessionStorage.getItem(STORAGE_KEY);
-      if (stored) {
-        const parsed = JSON.parse(stored) as Partial<InspectionState>;
-        // Hidratación única desde almacenamiento externo; no es un render en cascada.
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setState({ ...initialState, ...parsed });
-      }
+      const rentalIndex = localStorage.getItem(RENTALS_KEY);
+      const parsed = stored ? JSON.parse(stored) as Partial<InspectionState> : {};
+      const rentals = rentalIndex ? JSON.parse(rentalIndex) as RentalRecord[] : parsed.rentals ?? [];
+      const activeId = parsed.activeRentalId ?? rentals[0]?.id ?? null;
+      // Hidratación desde el almacenamiento del navegador al montar la aplicación.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setState({ ...initialState, ...parsed, rentals, activeRentalId: activeId });
     } catch {
-      // Estado inválido: se conserva el inicial sin interrumpir la operación.
+      setState(initialState);
     }
     setHydrated(true);
+    void veritallyApi.health().then((health) => setState((current) => ({ ...current, health, healthError: null }))).catch((cause: unknown) => setState((current) => ({ ...current, healthError: cause instanceof Error ? cause.message : "No se pudo consultar el estado del servicio." })));
   }, []);
 
   useEffect(() => {
     if (!hydrated) return;
     try {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(RENTALS_KEY, JSON.stringify(state.rentals));
     } catch {
-      // Una foto muy grande puede exceder la cuota; la app sigue funcionando en memoria.
+      // Capturas grandes pueden exceder el almacenamiento del navegador; la sesión sigue en memoria.
     }
   }, [state, hydrated]);
 
   const value = useMemo<InspectionContextValue>(() => {
-    function updateCaptures(
-      phase: CapturePhase,
-      update: (records: CaptureRecord[]) => CaptureRecord[],
-    ) {
-      setState((current) => ({
-        ...current,
-        [phase]: update(current[phase]),
-      }));
-    }
+    const activeRental = state.rentals.find((rental) => rental.id === state.activeRentalId) ?? null;
+    const updateRental = (id: string, update: (rental: RentalRecord) => RentalRecord) => setState((current) => ({
+      ...current,
+      rentals: current.rentals.map((rental) => rental.id === id ? update(rental) : rental),
+    }));
 
     return {
-      ...state,
-
-      setCapture(phase, key, dataUrl) {
-        updateCaptures(phase, (records) =>
-          records.map((record) =>
-            record.key === key
-              ? { ...record, dataUrl, capturedAt: new Date().toISOString() }
-              : record,
-          ),
-        );
+      ...state, activeRental,
+      setActiveRentalId(id) { setState((current) => { const rental = current.rentals.find((item) => item.id === id); return { ...current, activeRentalId: id, checkout: emptyCaptures(), checkin: emptyCaptures(), note: "", audioNote: null, findings: rental?.inspection?.damages_detected.map(toFinding) ?? [], baselineHash: rental?.checkoutHash ?? null, actHash: rental?.settlement?.checkin_hash_hex ?? null, draftId: rental?.inspection?.draft_id ?? null, analysisDone: Boolean(rental?.inspection), ocrDone: Boolean(rental?.inspection), settlementConfirmed: Boolean(rental?.settlement), telemetry: { odometerStart: rental?.checkoutResponse?.telemetry_start?.odometer_start ?? null, fuelStartPct: rental?.checkoutResponse?.telemetry_start?.fuel_start_pct ?? null, odometerEnd: rental?.inspection?.odometer_end ?? null, fuelEndPct: rental?.inspection?.fuel_end_pct ?? null, confidence: rental?.inspection?.confidence_score ?? null } }; }); },
+      setCapture(phase, key, dataUrl) { setState((current) => ({ ...current, [phase]: current[phase].map((capture) => capture.key === key ? { ...capture, dataUrl, capturedAt: new Date().toISOString() } : capture) })); },
+      clearCapture(phase, key) { setState((current) => ({ ...current, [phase]: current[phase].map((capture) => capture.key === key ? { ...capture, dataUrl: null, capturedAt: null } : capture) })); },
+      setTelemetry(field, fieldValue) { setState((current) => ({ ...current, telemetry: { ...current.telemetry, [field]: fieldValue } })); },
+      setNote(note) { setState((current) => ({ ...current, note })); },
+      setAudioNote(audioNote) { setState((current) => ({ ...current, audioNote })); },
+      setFindingState(id, findingState) { setState((current) => ({ ...current, findings: current.findings.map((finding) => finding.id === id ? { ...finding, state: findingState } : finding) })); },
+      async createCheckout(body) {
+        const response = await veritallyApi.checkout(body);
+        const rental: RentalRecord = { id: response.rental_id, vehicle: body.vehicle_meta.unit_name, plate: body.vehicle_meta.plate_or_serial, landlordPubkey: response.landlord_pubkey, depositLamports: body.deposit_lamports, tariff: body.tariff, status: response.status, checkoutHash: response.checkout_hash_hex, explorerUrl: response.explorer_url, pdaAddress: response.pda_address, txSignature: response.tx_signature, createdAt: new Date().toISOString(), checkoutResponse: response };
+        setState((current) => ({ ...current, rentals: [rental, ...current.rentals.filter((item) => item.id !== rental.id)], activeRentalId: rental.id, baselineHash: response.checkout_hash_hex, telemetry: { ...current.telemetry, odometerStart: response.telemetry_start?.odometer_start ?? body.odometer_start ?? null, fuelStartPct: response.telemetry_start?.fuel_start_pct ?? body.fuel_start_pct ?? null } }));
+        return response;
       },
-
-      clearCapture(phase, key) {
-        updateCaptures(phase, (records) =>
-          records.map((record) =>
-            record.key === key ? { ...record, dataUrl: null, capturedAt: null } : record,
-          ),
-        );
+      async analyzeCheckin() {
+        if (!activeRental) throw new Error("Seleccioná un alquiler activo antes de analizar la devolución.");
+        const data = state.checkin.filter((capture) => capture.key !== "dashboard").flatMap((capture) => capture.dataUrl ? [capture.dataUrl] : []);
+        const dashboardPhoto = state.checkin.find((capture) => capture.key === "dashboard")?.dataUrl ?? undefined;
+        const response = await veritallyApi.inspect(activeRental.id, { checkin_photos: data, ...(dashboardPhoto ? { dashboard_photo_end: dashboardPhoto } : {}), ...(state.note.trim() ? { voice_or_text_notes: state.note.trim() } : {}), ...(state.audioNote ? { voice_or_text_audio_base64: audioPayload(state.audioNote) } : {}) });
+        updateRental(activeRental.id, (rental) => ({ ...rental, inspection: response }));
+        setState((current) => ({ ...current, draftId: response.draft_id, findings: response.damages_detected.map(toFinding), telemetry: { ...current.telemetry, odometerEnd: response.odometer_end, fuelEndPct: response.fuel_end_pct, confidence: response.confidence_score }, analysisDone: true, ocrDone: true }));
+        return response;
       },
-
-      setTelemetry(field, fieldValue) {
-        setState((current) => ({
-          ...current,
-          telemetry: { ...current.telemetry, [field]: fieldValue },
-        }));
+      async settleRental() {
+        if (!activeRental) throw new Error("No hay un alquiler seleccionado.");
+        const approved = state.findings.filter((finding) => finding.state === "aprobado");
+        const damages = approved.map(({ zone, damage_type, description, matched_tariff_code, estimated_cost_lamports, confidence }) => ({ zone, damage_type, description, matched_tariff_code, estimated_cost_lamports, confidence }));
+        const response = await veritallyApi.settle(activeRental.id, { ...(state.draftId ? { draft_id: state.draftId } : {}), approved_deduction_lamports: damages.reduce((sum, finding) => sum + finding.estimated_cost_lamports, 0), approved_damages: damages, ...(state.telemetry.odometerEnd !== null ? { odometer_end: state.telemetry.odometerEnd } : {}), ...(state.telemetry.fuelEndPct !== null ? { fuel_end_pct: state.telemetry.fuelEndPct } : {}), ...(state.note.trim() ? { inspector_notes: state.note.trim() } : {}), ...(activeRental.inspection?.summary ? { summary: activeRental.inspection.summary } : {}) });
+        updateRental(activeRental.id, (rental) => ({ ...rental, status: response.status, settlement: response }));
+        setState((current) => ({ ...current, settlementConfirmed: true, actHash: response.checkin_hash_hex }));
+        return response;
       },
-
-      setNote(note) {
-        setState((current) => ({ ...current, note }));
+      async verifyRental(rentalId = activeRental?.id) {
+        if (!rentalId) throw new Error("No hay un alquiler seleccionado.");
+        const verification = await veritallyApi.verify(rentalId);
+        updateRental(rentalId, (rental) => ({ ...rental, verification }));
+        return verification;
       },
-
-      setAudioNote(audioNote) {
-        setState((current) => ({ ...current, audioNote }));
+      async getBundle(rentalId = activeRental?.id) {
+        if (!rentalId) throw new Error("No hay un alquiler seleccionado.");
+        return veritallyApi.bundle(rentalId);
       },
-
-      setFindingState(id, findingState) {
-        setState((current) => ({
-          ...current,
-          findings: current.findings.map((finding) =>
-            finding.id === id ? { ...finding, state: findingState } : finding,
-          ),
-        }));
-      },
-
-      setAnalysisDone(analysisDone) {
-        setState((current) => ({ ...current, analysisDone }));
-      },
-
-      setOcrDone(ocrDone) {
-        setState((current) => ({ ...current, ocrDone }));
-      },
-
-      async finalizeCheckout() {
-        const payload = canonicalJson({
-          rentalId: demoRental.id,
-          vehicleId: demoVehicle.id,
-          plate: demoVehicle.plate,
-          capturedAt: demoRental.checkOut,
-          captures: state.checkout.map((capture) => ({
-            view: capture.key,
-            capturedAt: capture.capturedAt,
-          })),
-          telemetry: {
-            odometerStart: state.telemetry.odometerStart,
-            fuelStartPct: state.telemetry.fuelStartPct,
-          },
-        });
-        const hash = await sha256Hex(payload);
-        setState((current) => ({ ...current, baselineHash: hash }));
-        return hash;
-      },
-
-      async finalizeAct() {
-        const hash = await sha256Hex(canonicalJson(buildActPayload(state)));
-        setState((current) => ({ ...current, actHash: hash }));
-        return hash;
-      },
-
-      confirmSettlement() {
-        setState((current) => ({ ...current, settlementConfirmed: true }));
-      },
-
-      resetInspection() {
-        setState({ ...initialState, checkout: emptyCaptures(), checkin: emptyCaptures() });
-      },
+      resetInspection() { setState((current) => ({ ...initialState, rentals: current.rentals, activeRentalId: null })); },
     };
   }, [state]);
 
@@ -281,8 +163,6 @@ export function InspectionProvider({ children }: { children: ReactNode }) {
 
 export function useInspection() {
   const context = useContext(InspectionContext);
-  if (!context) {
-    throw new Error("useInspection debe usarse dentro de InspectionProvider");
-  }
+  if (!context) throw new Error("useInspection debe usarse dentro de InspectionProvider");
   return context;
 }

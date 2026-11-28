@@ -19,50 +19,46 @@ import {
   CAPTURE_LABELS,
   CAPTURE_KEYS,
 } from "@/features/inspections/inspection-store";
-import {
-  demoRental,
-  demoTariff,
-  demoTelemetry,
-  demoVehicle,
-} from "@/features/dashboard/dashboard-data";
+import { lamportsToSol } from "@/services/veritally-api";
 
 export function CheckinFlow() {
   const {
     checkout,
     checkin,
     telemetry,
+    setTelemetry,
     note,
     setNote,
     findings,
     setFindingState,
     baselineHash,
     analysisDone,
-    setAnalysisDone,
     ocrDone,
-    setOcrDone,
     actHash,
-    finalizeAct,
+    activeRental,
+    analyzeCheckin,
+    settleRental,
   } = useInspection();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const finding = findings[0];
+  const finding = findings[0] ?? null;
   const checkoutCaptured = checkout.filter((capture) => capture.dataUrl).length;
   const checkinCaptured = checkin.filter((capture) => capture.dataUrl).length;
-  const distance = telemetry.odometerEnd - telemetry.odometerStart;
-  const fuelDelta = telemetry.fuelEndPct - telemetry.fuelStartPct;
+  const distance = telemetry.odometerEnd !== null && telemetry.odometerStart !== null ? telemetry.odometerEnd - telemetry.odometerStart : null;
+  const fuelDelta = telemetry.fuelEndPct !== null && telemetry.fuelStartPct !== null ? telemetry.fuelEndPct - telemetry.fuelStartPct : null;
   const retained = findings
     .filter((item) => item.state === "aprobado")
-    .reduce((total, item) => total + item.amount, 0);
-  const refund = demoRental.deposit - retained;
-  const canAnalyze = ocrDone && checkinCaptured === CAPTURE_KEYS.length;
-  const canIssue = analysisDone && finding.state !== "propuesto" && Boolean(baselineHash);
+    .reduce((total, item) => total + item.estimated_cost_lamports, 0);
+  const refund = (activeRental?.depositLamports ?? 0) - retained;
+  const canAnalyze = checkinCaptured === CAPTURE_KEYS.length && Boolean(activeRental);
+  const canIssue = analysisDone && findings.every((item) => item.state !== "propuesto") && Boolean(baselineHash);
 
   async function issueAct() {
     setBusy(true);
     setError(null);
     try {
-      await finalizeAct();
+      await settleRental();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo generar el acta");
     } finally {
@@ -75,8 +71,8 @@ export function CheckinFlow() {
       <PageHeading
         index="03 / Check-In"
         title="Devolución asistida"
-        lede={`Comparación T0 vs T1 de ${demoVehicle.model} · ${demoVehicle.plate}. La retención depende de validación humana.`}
-        note={`${demoRental.id} · depósito ${demoRental.deposit} ${demoRental.currency}`}
+        lede={activeRental ? `Comparación T0 vs T1 de ${activeRental.vehicle} · ${activeRental.plate}. La retención depende de validación humana.` : "Seleccioná o creá un alquiler antes de iniciar la devolución."}
+        note={activeRental ? `${activeRental.id} · estado ${activeRental.status}` : "Sin alquiler seleccionado"}
       />
 
       <div className="case-grid">
@@ -144,20 +140,20 @@ export function CheckinFlow() {
           <button
             type="button"
             className="btn"
-            onClick={() => setOcrDone(true)}
-            disabled={ocrDone}
+            onClick={() => { setBusy(true); setError(null); void analyzeCheckin().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : "No se pudo analizar la devolución.")).finally(() => setBusy(false)); }}
+            disabled={!canAnalyze || busy || analysisDone}
           >
-            {ocrDone ? "Lectura confirmada" : "Leer tablero (OCR demo)"}
+            {busy ? "Analizando evidencia…" : analysisDone ? "Análisis completado" : "Analizar Check-In"}
           </button>
         </div>
 
-        {ocrDone ? (
-          <div className="compare-grid">
+        <div className="compare-grid">
             <div>
               <p className="label">Odómetro</p>
               <div className="compare-shot readout mono">
-                {telemetry.odometerStart.toLocaleString("es-AR")} → {telemetry.odometerEnd.toLocaleString("es-AR")} km
+                {telemetry.odometerStart?.toLocaleString("es-AR") ?? "—"} → {telemetry.odometerEnd?.toLocaleString("es-AR") ?? "—"} km
               </div>
+              <input className="readout mono" aria-label="Odómetro final, editable" type="number" min="0" value={telemetry.odometerEnd ?? ""} onChange={(event) => setTelemetry("odometerEnd", event.target.value === "" ? null : Number(event.target.value))} placeholder="Ingresar lectura final" />
               <p className="compare-label">
                 <span>T0</span>
                 <span>T1</span>
@@ -166,34 +162,24 @@ export function CheckinFlow() {
             <div>
               <p className="label">Combustible</p>
               <div className="compare-shot readout mono">
-                {telemetry.fuelStartPct}% → {telemetry.fuelEndPct}%
+                {telemetry.fuelStartPct ?? "—"}% → {telemetry.fuelEndPct ?? "—"}%
               </div>
+              <input className="readout mono" aria-label="Combustible final porcentual, editable" type="number" min="0" max="100" value={telemetry.fuelEndPct ?? ""} onChange={(event) => setTelemetry("fuelEndPct", event.target.value === "" ? null : Number(event.target.value))} placeholder="Ingresar porcentaje final" />
               <p className="compare-label">
-                <span>Δ {fuelDelta}%</span>
-                <span>recorrido {distance} km</span>
+              <span>Δ {fuelDelta ?? "—"}%</span>
+              <span>recorrido {distance ?? "—"} km</span>
               </p>
             </div>
-          </div>
-        ) : (
+        </div>
+        {!ocrDone && (
           <p className="processing" role="status">
             <ScanLine size={15} strokeWidth={1.8} aria-hidden="true" />
-            Falta confirmar la lectura OCR del tablero.
+            La lectura del tablero puede corregirse manualmente antes de liquidar.
           </p>
         )}
 
         <div className="action-row">
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setAnalysisDone(true)}
-            disabled={!canAnalyze || analysisDone}
-          >
-            {analysisDone ? "Comparación confirmada" : "Confirmar comparación"}
-            {!analysisDone && <ArrowRight size={15} strokeWidth={1.8} aria-hidden="true" />}
-          </button>
-          <span className="field-hint">
-            Confianza del modelo: <span className="mono">{finding.confidence}</span>
-          </span>
+          <span className="field-hint">Confianza del modelo: <span className="mono">{telemetry.confidence ?? "—"}</span>{activeRental?.inspection?.used_mock ? " · motor alternativo del servicio" : ""}</span>
         </div>
       </section>
 
@@ -203,18 +189,18 @@ export function CheckinFlow() {
             <p className="label">Daños detectados</p>
             <h2 className="panel-title">Tarifario aplicable</h2>
           </div>
-          <span className="tag tag-warning mono">{demoRental.tariffId}</span>
+          <span className="tag tag-warning mono">{activeRental ? "Tarifario del alquiler" : "Sin alquiler"}</span>
         </div>
 
-        <div className={finding.state === "rechazado" ? "finding-row rejected" : "finding-row"}>
+        {findings.length === 0 ? <p className="processing">El análisis no detectó daños tarifables.</p> : findings.map((finding) => <div className={finding.state === "rechazado" ? "finding-row rejected" : "finding-row"} key={finding.id}>
           <div>
             <strong>{finding.zoneLabel}</strong>
             <small className="mono">
-              {finding.zone} · {finding.type} · {finding.tariffCode}
+              {finding.zone} · {finding.damage_type} · {finding.matched_tariff_code ?? "Sin coincidencia tarifaria"}
             </small>
             <small>Confianza {finding.confidence}</small>
           </div>
-          <span className="finding-amount mono">{finding.amount} USDC</span>
+          <span className="finding-amount mono">{lamportsToSol(finding.estimated_cost_lamports)} SOL</span>
           <div className="capture-actions">
             <button
               type="button"
@@ -236,16 +222,16 @@ export function CheckinFlow() {
             </button>
           </div>
           <span className="finding-state mono">{finding.state}</span>
-        </div>
+        </div>)}
 
         <div className="tariff-list">
-          {demoTariff.map((item) => (
+          {(activeRental?.tariff ?? []).map((item) => (
             <div className="tariff-row" key={item.code}>
               <div>
                 <strong>{item.label}</strong>
                 <small className="mono">{item.code}</small>
               </div>
-              <span className="mono">{item.amount} USDC</span>
+              <span className="mono">{lamportsToSol(item.cost_lamports)} SOL</span>
             </div>
           ))}
         </div>
@@ -262,20 +248,18 @@ export function CheckinFlow() {
 
         <div className="financial-line">
           <span>Depósito inicial</span>
-          <strong className="mono">{demoRental.deposit} USDC</strong>
+          <strong className="mono">{lamportsToSol(activeRental?.depositLamports ?? 0)} SOL</strong>
         </div>
         <div className="financial-line">
-          <span>Retención {finding.state === "aprobado" ? "aprobada" : "propuesta"}</span>
-          <strong className="retained mono">{retained} USDC</strong>
+          <span>Retención {finding?.state === "aprobado" ? "aprobada" : "propuesta"}</span>
+          <strong className="retained mono">{lamportsToSol(retained)} SOL</strong>
         </div>
         <div className="financial-line">
           <span>Reembolso estimado</span>
-          <strong className="refund mono">{refund} USDC</strong>
+          <strong className="refund mono">{lamportsToSol(refund)} SOL</strong>
         </div>
         <p className="field-hint">
-          {finding.state === "propuesto"
-            ? "El dictamen humano define la retención final."
-            : dictamenText(finding.state)}
+          {findings.length === 0 ? "Sin daños tarifables; el cierre devuelve el depósito completo." : findings.some((item) => item.state === "propuesto") ? "Revisá y confirmá cada hallazgo antes de liquidar." : "El dictamen humano define la retención final."}
         </p>
 
         <button
@@ -284,7 +268,7 @@ export function CheckinFlow() {
           onClick={issueAct}
           disabled={!canIssue || busy}
         >
-          {busy ? "Generando acta…" : actHash ? "Regenerar acta" : "Generar acta y hash local"}
+          {busy ? "Liquidando en Devnet…" : actHash ? "Liquidación confirmada" : "Confirmar y liquidar en Devnet"}
           {!busy && <FileCheck2 size={15} strokeWidth={1.8} aria-hidden="true" />}
         </button>
 
@@ -295,7 +279,7 @@ export function CheckinFlow() {
             </p>
             <p className="result-note">
               <Check size={13} aria-hidden="true" />
-              Acta lista. El hash es local y no equivale a una transacción.
+              Acta hasheada y liquidada por el backend.
             </p>
             <div className="action-row">
               <Link className="btn" href="/acts">
@@ -317,13 +301,9 @@ export function CheckinFlow() {
 
       <footer className="page-footer">
         <span>VeriTally · Check-In</span>
-        <span className="mono">{demoTelemetry.confidence} · confianza del hallazgo</span>
+        <span className="mono">{activeRental?.settlement?.explorer_url ? <a href={activeRental.settlement.explorer_url} target="_blank" rel="noreferrer">Ver transacción de liquidación</a> : "Esperando liquidación"}</span>
       </footer>
     </div>
   );
 }
 
-function dictamenText(state: "propuesto" | "aprobado" | "rechazado") {
-  if (state === "aprobado") return "Daño aprobado por operador: 80 USDC retenidos.";
-  return "Daño rechazado por operador: sin retención sobre este hallazgo.";
-}
