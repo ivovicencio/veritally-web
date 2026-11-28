@@ -1,0 +1,99 @@
+"use client";
+
+import { useState } from "react";
+import { Search } from "lucide-react";
+import { StatusDot } from "@/components/shared/status-dot";
+import { demoRentals, type RentalRow } from "@/features/dashboard/dashboard-data";
+
+type Filter = "Todas" | RentalRow["state"];
+
+const filters: Filter[] = ["Todas", "Devolución", "En curso"];
+
+export function RentalLedger() {
+  const [filter, setFilter] = useState<Filter>("Todas");
+  const [query, setQuery] = useState("");
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const rows = demoRentals.filter((rental) => {
+    const matchesFilter = filter === "Todas" || rental.state === filter;
+    const matchesQuery =
+      normalizedQuery.length === 0 ||
+      [rental.vehicle, rental.plate, rental.driver, rental.id].some((value) =>
+        value.toLowerCase().includes(normalizedQuery),
+      );
+    return matchesFilter && matchesQuery;
+  });
+
+  return (
+    <div className="ledger">
+      <div className="ledger-controls">
+        <div className="ledger-filters" role="group" aria-label="Filtrar alquileres">
+          {filters.map((item) => (
+            <button
+              key={item}
+              type="button"
+              className={filter === item ? "filter-chip active" : "filter-chip"}
+              onClick={() => setFilter(item)}
+              aria-pressed={filter === item}
+            >
+              {item}
+            </button>
+          ))}
+        </div>
+        <label className="ledger-search">
+          <Search size={15} strokeWidth={1.8} aria-hidden="true" />
+          <span className="sr-only">Buscar alquiler</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="ID, patente, conductor…"
+          />
+        </label>
+      </div>
+
+      <div className="ledger-scroll">
+        <table className="ledger-table">
+          <thead>
+            <tr>
+              <th scope="col">Alquiler</th>
+              <th scope="col">Unidad</th>
+              <th scope="col">Conductor</th>
+              <th scope="col">Vencimiento</th>
+              <th scope="col">Depósito</th>
+              <th scope="col">Estado</th>
+              <th scope="col">Chain</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((rental) => (
+              <tr key={rental.id}>
+                <td className="mono">{rental.id}</td>
+                <td>
+                  <span className="ledger-vehicle">{rental.vehicle}</span>
+                  <span className="ledger-code mono">{rental.plate}</span>
+                </td>
+                <td>{rental.driver}</td>
+                <td>{rental.due}</td>
+                <td className="mono">{rental.deposit} USDC</td>
+                <td>
+                  <span className={rental.tone === "warning" ? "row-state warning" : "row-state"}>
+                    <StatusDot tone={rental.tone} />
+                    {rental.state}
+                  </span>
+                </td>
+                <td className="mono">{rental.chainStatus}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {rows.length === 0 && (
+        <p className="ledger-empty" role="status">
+          No hay alquileres que coincidan con el filtro.
+        </p>
+      )}
+    </div>
+  );
+}
