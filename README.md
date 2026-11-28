@@ -106,7 +106,22 @@ Copy-Item veritally-core/.env.example veritally-core/.env
 Copy-Item veritally-web/.env.example veritally-web/.env.local
 ```
 
-Configure `SOLANA_RPC_URL` and `SOLANA_FEE_PAYER_PATH` in `veritally-core/.env`. The example keypair path is `../.keys/deployer.json`; put your local Devnet keypair there or set the path to its location. Set `GEMINI_API_KEY` if you want live Gemini inspection. Keep `.env`, `.env.local`, `.keys/` and all secret keypairs out of Git.
+Configure `SOLANA_RPC_URL` and `SOLANA_FEE_PAYER_PATH` in `veritally-core/.env`. The example keypair path is `../.keys/deployer.json`. Each tester needs their own fee-payer keypair, funded with Devnet SOL for the test deposit, account rent and transaction fees. From the repository root in PowerShell, create one with the Solana CLI:
+
+```powershell
+New-Item -ItemType Directory -Force .\veritally-core\.keys
+solana-keygen new --no-bip39-passphrase -o .\veritally-core\.keys\deployer.json
+solana-keygen pubkey .\veritally-core\.keys\deployer.json
+```
+
+If the Solana CLI is not installed but Docker is available, generate the keypair with the Anchor image instead:
+
+```powershell
+$corePath = (Resolve-Path .\veritally-core).Path.Replace('\','/')
+docker run --rm -v "${corePath}:/workspace" solanafoundation/anchor:v0.31.1 bash -c "mkdir -p /workspace/.keys && solana-keygen new --no-bip39-passphrase -o /workspace/.keys/deployer.json"
+```
+
+Fund the displayed public address using the [Solana Devnet faucet](https://faucet.solana.com). Do not share the generated `deployer.json` or its secret key. Set `GEMINI_API_KEY` if you want live Gemini inspection; it is optional because the Core has a deterministic fallback. Keep `.env`, `.env.local`, `.keys/` and all secret keypairs out of Git.
 
 Install dependencies:
 
