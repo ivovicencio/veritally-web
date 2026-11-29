@@ -152,6 +152,17 @@ npm run dev
 Open **http://localhost:3000** and keep both terminals running. For the Devnet end-to-end script, run `npm run e2e` from `veritally-core/server/` while the Core API is running. The legacy `npm run api` command in `veritally-web/` starts the local/demo adapter, not the Devnet Core.
 
 ---
+## Solana Devnet deployment
+
+- **Program:** `veritally_escrow`
+- **Program ID:** `9XHTA8o7YRSkDSJwyrLhm3uUDsT54ZRDAbj53hcpFsVL`
+- **Cluster:** Devnet
+- **Explorer:** [View program](https://explorer.solana.com/address/9XHTA8o7YRSkDSJwyrLhm3uUDsT54ZRDAbj53hcpFsVL?cluster=devnet)
+- **Deployed in slot:** `527317918`
+
+- [Check-Out transaction](https://explorer.solana.com/tx/5eZ12dLFNMY16yn9pBd584NECvCDKTDmiVLZDrUkbrrE13vbaBo?cluster=devnet)
+- [Settlement transaction](https://explorer.solana.com/tx/QegkuJB94EbjxG7dx1w1Wzom7pFuBF9whB7VZyM?cluster=devnet)
+
 
 ## 📡 REST contract
 
