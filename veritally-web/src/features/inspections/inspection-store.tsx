@@ -101,9 +101,16 @@ export function InspectionProvider({ children }: { children: ReactNode }) {
       const parsed = stored ? JSON.parse(stored) as Partial<InspectionState> : {};
       const rentals = rentalIndex ? JSON.parse(rentalIndex) as RentalRecord[] : parsed.rentals ?? [];
       const activeId = parsed.activeRentalId ?? rentals[0]?.id ?? null;
-      // Hidratación desde el almacenamiento del navegador al montar la aplicación.
+      const activeRental = rentals.find((rental) => rental.id === activeId);
+      // Recover the baseline hash from the persisted rental when session state is stale or missing.
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setState({ ...initialState, ...parsed, rentals, activeRentalId: activeId });
+      setState({
+        ...initialState,
+        ...parsed,
+        rentals,
+        activeRentalId: activeId,
+        baselineHash: activeRental?.checkoutHash || parsed.baselineHash || null,
+      });
     } catch {
       setState(initialState);
     }

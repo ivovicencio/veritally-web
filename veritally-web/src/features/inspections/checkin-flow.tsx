@@ -47,6 +47,8 @@ export function CheckinFlow() {
 
   const finding = findings[0] ?? null;
   const checkoutCaptured = checkout.filter((capture) => capture.dataUrl).length;
+  const baselineHashHex = baselineHash || activeRental?.checkoutHash || null;
+  const checkoutEvidenceCount = checkoutCaptured || (baselineHashHex ? CAPTURE_KEYS.length : 0);
   const checkinCaptured = checkin.filter((capture) => capture.dataUrl).length;
   const distance = telemetry.odometerEnd !== null && telemetry.odometerStart !== null ? telemetry.odometerEnd - telemetry.odometerStart : null;
   const fuelDelta = telemetry.fuelEndPct !== null && telemetry.fuelStartPct !== null ? telemetry.fuelEndPct - telemetry.fuelStartPct : null;
@@ -55,7 +57,7 @@ export function CheckinFlow() {
     .reduce((total, item) => total + item.estimated_cost_lamports, 0);
   const refund = (activeRental?.depositLamports ?? 0) - retained;
   const canAnalyze = checkinCaptured === CAPTURE_KEYS.length && Boolean(activeRental);
-  const canIssue = analysisDone && findings.every((item) => item.state !== "propuesto") && Boolean(baselineHash);
+  const canIssue = analysisDone && findings.every((item) => item.state !== "propuesto") && Boolean(baselineHashHex);
 
   async function issueAct() {
     setBusy(true);
@@ -85,15 +87,15 @@ export function CheckinFlow() {
               <p className="label">{t("Reference", "Referencia")}</p>
               <h2 className="panel-title">{t("T0 baseline", "Línea base T0")}</h2>
             </div>
-            <span className="tag mono">{checkoutCaptured}/5 {t("views", "vistas")}</span>
+            <span className="tag mono">{checkoutEvidenceCount}/5 {t("views", "vistas")}</span>
           </div>
           <p className="hash-line mono">
-            {baselineHash ? `${baselineHash.slice(0, 16)}…${baselineHash.slice(-12)}` : t("No baseline", "Sin línea base")}
+            {baselineHashHex ? `${baselineHashHex.slice(0, 16)}…${baselineHashHex.slice(-12)}` : t("No baseline", "Sin línea base")}
           </p>
           <ul className="reference-list">
             {CAPTURE_KEYS.map((key) => (
               <li key={key}>
-                <StatusDot tone={checkoutCaptured === 5 ? "green" : "yellow"} />
+                <StatusDot tone={checkoutEvidenceCount === 5 ? "green" : "yellow"} />
                 {CAPTURE_LABELS[key][lang]}
               </li>
             ))}
