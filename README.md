@@ -261,6 +261,12 @@ Built in Jujuy. Built for the NOA. Built by four people who got tired of watchin
 
 ---
 
+## License
+
+This project is licensed under the [MIT License](LICENSE).
+
+---
+
 <div align="center">
 
 ### **Less friction. Faster returns. More trust.**
